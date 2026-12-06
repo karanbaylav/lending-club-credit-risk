@@ -58,3 +58,21 @@ def clean(df):
     df["split"] = np.select([df.issue_year.between(*SPLIT["train"]), df.issue_year.between(*SPLIT["validation"])],
                             ["train", "validation"], "test")
     return df
+
+
+def load_hazard_sample(sample_mod=5):
+    """Every loan whose id is divisible by `sample_mod` (fixed 20% sample), any status,
+    with origination features, exit age and default flag for the loan-month table."""
+    con = connect(read_only=True)
+    df = con.execute(f"""
+        SELECT f.loan_id, f.issue_month, f.issue_year, e.bad_12m::INT AS bad, e.obs_12m, e.exit_age, e.is_default,
+               e.status_group, f.loan_amnt, f.term_months, f.annual_inc, f.dti, f.emp_length_yrs, f.fico,
+               f.inq_last_6mths, f.open_acc, f.pub_rec, f.revol_bal, f.revol_util, f.total_acc, f.mort_acc,
+               f.pub_rec_bankruptcies, f.credit_history_months, f.delinq_2yrs, f.home_ownership,
+               f.verification_status, f.purpose, f.application_type, f.addr_state, f.sub_grade, f.grade, f.int_rate
+        FROM loan_features f JOIN loan_events e USING (loan_id)
+        WHERE f.loan_id % {sample_mod} = 0
+        ORDER BY f.loan_id
+    """).df()
+    con.close()
+    return clean(df)
