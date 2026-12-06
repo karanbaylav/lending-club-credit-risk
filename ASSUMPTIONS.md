@@ -42,6 +42,62 @@ Rules marked **fixed before results** were written before any model output was l
 - **Intercept shift (diagnostic only).** A log-odds shift is fitted on 2015 and applied unchanged to 2016–17 to show how much of the calibration gap a simple update closes. The model is never recalibrated on the test years.
 - **Realised return sample** includes 60-month loans issued up to 2013; the same tables are repeated for 36-month loans only, to separate term from pricing.
 
+## Stage 4: lifetime default model (fixed before results, 11 Nov 2026)
+
+**Loan-month table**
+- One row per loan per month at risk, months 1, 2, … from issue. `event = 1` in the default month (first missed payment of a loan that ended in default), else 0.
+- A loan stops contributing after its default month, its payoff month (paid-off loans contribute rows up to and including the payoff month, all with `event = 0`), or the end of the observation window, whichever comes first. Early payoff is **censoring**, not a non-default outcome.
+- **Observation window ends September 2018**, six months before the March 2019 snapshot. A payment missed in the last six months may not yet show up as a charge-off, so rows after September 2018 are dropped for every loan, and a default dated after that month is treated as censored.
+- **Sample:** loans whose id is divisible by 5 (a fixed 20% sample by loan, all months of each sampled loan kept). The same sample is used for fitting and evaluation.
+
+**Macro series** (FRED, monthly): US unemployment rate `UNRATE` and 3-month Treasury-bill rate `TB3MS`, both in percent, matched to the **calendar month of each row** (same month, no lag). They describe conditions while the loan is alive, not at origination.
+
+**Models** (discrete-time hazard: logistic regression on loan-month rows)
+- **Model A, no macro:** loan-age bands (1–3, 4–6, 7–9, 10–12, 13–18, 19–24, 25–36, 37–48, 49–60 months), the same bands up to 36 months for 60-month loans (age × term interaction; bands past 36 months only contain 60-month loans, so they need no interaction), and the nine WoE borrower features of the v1 scorecard (binners refitted on 2007–14 exactly as in v1).
+- **Model B, with macro:** Model A plus `UNRATE` and `TB3MS`.
+- Same split as v1, by issue year: train 2007–14, validation 2015, test 2016 onward. Nothing is tuned on the test years.
+
+**Evaluation**
+- Likelihood-ratio test of B against A on the training rows; out-of-time log-loss on validation and test rows.
+- Predicted vs observed defaults, as expected defaults (sum of predicted monthly hazards over the rows at risk) against actual defaults: (1) by issue year in the first 12 months of each loan, comparable with the v1 scorecard's 12-month gap; (2) by calendar year of the row.
+- 2008–09 are training years: results for them are in-sample and are labelled that way.
+
+**Stability**
+- Refit Model B without the crisis rows (calendar 2008–2010).
+- Refit Model B dropping one calendar year of rows at a time.
+- Report the macro coefficients with 95% intervals each time. If the effect disappears or changes sign, that is reported as the finding.
+- Associations only: a macro coefficient is never described as a causal effect.
+- *Added after the first results (logged here, not hidden):* one diagnostic refit of Model B with a linear issue-year trend, because the unemployment coefficient came out negative. It tests whether unemployment is standing in for vintage drift. It is not used for prediction.
+
+## Stage 5: scenario-weighted ECL (fixed before results, 11 Nov 2026)
+
+This illustrates the IFRS 9 method on a US consumer book. It is **not a real provision**: LGD, staging, scenarios and weights are my own stated assumptions.
+
+**Portfolio and date**
+- Reporting date: **30 September 2018**, the end of the Stage 4 observation window, so every input is something a lender would have known on that date.
+- Portfolio: loans in the Stage 4 sample (20% of loans) still performing at the reporting date (not defaulted, not paid off, before maturity). Totals are for the sample; ECL is reported mainly as a percentage of exposure.
+
+**Formula.** For each loan and each month t after the reporting date, up to maturity: ECL = Σ marginal PD_t × LGD × EAD_t × DF_t.
+- Marginal PD_t = h_t × S_(t−1), where h_t is the monthly default hazard and S the probability the loan is still running (neither defaulted nor prepaid): S_t = Π (1 − h_s − q_s).
+- **Default hazard h_t:** Stage 4 **model A** (no macro). Model B is not used: its unemployment effect has the wrong sign and stands in for a time trend (Stage 4 finding).
+- **Prepayment q_t:** the observed monthly payoff rate by loan-age band and term, measured on loan-months in the 24 months before the reporting date (payoff at maturity excluded). Sensitivity: no prepayment.
+- **EAD_t:** the scheduled amortisation balance at the start of month t, from amount, rate and term, assuming payments were made on schedule. Actual balances at the reporting date are not in the data.
+- **DF_t:** discounting at the loan's own interest rate, (1 + rate/12)^−t.
+- **LGD:** estimated by grade from defaulted loans issued 2007–2014 (time for recoveries to come in): 1 − (recoveries − collection fee) ÷ principal outstanding at default, pooled within grade. Recovery timing is not discounted. Sensitivity: ±10 percentage points.
+- 12-month ECL uses t = 1–12; lifetime ECL uses all remaining months.
+
+**Staging (my simplification)**
+- Stage 2 if the loan was graded C or worse at origination, **or** its baseline 12-month PD at the reporting date is at least 2 times its 12-month PD at origination (months 1–12, same model and scenario). Otherwise Stage 1.
+- Stage 1 carries 12-month ECL, Stage 2 lifetime ECL. No Stage 3: defaulted loans have already left the portfolio.
+
+**Scenarios: multipliers on the model A hazard, not macro paths** (m × h, capped at 1). Each multiplier is an observed ÷ predicted ratio from model A, used as an assumption:
+- **Baseline:** observed ÷ predicted defaults on all sampled loan-months in the 12 months before the reporting date (October 2017 – September 2018). It brings the model to the level of recent experience, which a lender knew on the reporting date.
+- **Adverse: 1.47**, the worst post-2014 vintage gap (2016 loans, first 12 months).
+- **Severe: 1.69**, the 2008 vintage gap (first 12 months; only 498 sampled loans). Sensitivity: 1.55, the 2008 ratio from the v1 scorecard on all 2,393 loans.
+- Adverse and severe are levels relative to model A, not applied on top of the baseline. If the measured baseline multiplier came out at or above 1.47, the scenarios would be re-specified before any ECL is reported.
+- **Weights: 60 / 30 / 10** (baseline / adverse / severe). Sensitivity table with 100/0/0, 80/15/5 and 40/40/20.
+- ECL is computed per scenario and then weighted; PDs are never averaged first, because ECL is non-linear in the hazard (survival and prepayment). Staging is fixed under the baseline scenario.
+
 ## Seeds
 
 - Random seed `20261111` everywhere (bootstrap, sampling, gradient boosting).
