@@ -4,7 +4,7 @@
 
 **Answer (v1).** Not in the later vintages. Riskier grades defaulted faster in 2015–16 than in earlier years. On fully matured loans, grades C to G earned lower realised returns than A and B despite charging much higher rates; that pattern comes from the 2014–15 vintages, which make up most of the matured sample (in 2010–13 riskier grades did earn more). A scorecard built on public application data ranks 12-month default risk with an out-of-time Gini of 0.30, below Lending Club's own sub-grade (0.40), and its predictions fall further behind observed default rates every year after 2014.
 
-Status: **Stages 1–5 complete (v2).** Stages 6–7 (profit cutoff, model risk) follow the plan in [`docs/PLAYBOOK.md`](docs/PLAYBOOK.md).
+Status: **Stages 1–5 complete (v2).** Stages 6–7 (profit-based approval cutoff, model risk and reject inference) are planned next.
 
 ## Findings
 
