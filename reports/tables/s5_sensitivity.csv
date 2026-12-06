@@ -1,0 +1,9 @@
+change,ecl,ecl_pct_of_ead,change_vs_main_pct
+"main: 60/30/10, prepayment on, LGD by grade, staging rule",176226671.0607,8.3511,0.0
+severe multiplier 1.55 instead of 1.69,174668086.5216,8.2772,-0.8844
+baseline multiplier 1.0 (model as trained),159150586.3881,7.5419,-9.6898
+no prepayment,212261339.4883,10.0587,20.4479
+LGD +10 points,195968743.5634,9.2866,11.2027
+LGD -10 points,156484598.5579,7.4155,-11.2027
+every loan in stage 1 (12-month ECL only),127305412.973,6.0328,-27.7604
+every loan in stage 2 (lifetime ECL),201965738.7513,9.5708,14.6057

@@ -1,0 +1,7 @@
+item,value
+reporting date (end of this month),2018-09-01
+"baseline multiplier (observed / predicted, 12 months to reporting date)",1.2359
+defaults observed in those 12 months (sample),15595
+defaults predicted by model A in those 12 months,12618.5
+portfolio loans (20% sample),194247
+portfolio exposure (20% sample),2110224218.0

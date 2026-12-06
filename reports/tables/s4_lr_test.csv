@@ -1,0 +1,7 @@
+item,value
+observation window ends,2018-09-01
+"likelihood-ratio statistic, B vs A (train)",17.9
+degrees of freedom,2
+p-value,0.0001297658490868131
+AIC model A,182123.4
+AIC model B,182109.5
